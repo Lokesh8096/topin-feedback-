@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c \"import app; print\\('OK'\\)\")",
+      "Bash(python -c \"import app; print\\(app.build_test_email_html\\(\\)[:200]\\)\")",
+      "Bash(pip install *)"
+    ]
+  }
+}

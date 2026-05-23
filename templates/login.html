@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Exam Evaluation</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f5f7fb;
+      color: #1f2937;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: #16324f;
+      color: white;
+      padding: 28px 32px;
+      text-align: center;
+    }
+
+    header h1 { margin: 0 0 6px; font-size: 28px; }
+    header p  { margin: 0; color: #d8e2ef; }
+
+    main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px;
+    }
+
+    .login-card {
+      background: white;
+      border: 1px solid #dde3ec;
+      border-radius: 12px;
+      padding: 32px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 4px 16px rgba(0,0,0,.08);
+    }
+
+    .login-card h2 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      color: #16324f;
+      text-align: center;
+    }
+
+    .login-card .subtitle {
+      margin: 0 0 28px;
+      font-size: 14px;
+      color: #6b7280;
+      text-align: center;
+    }
+
+    .message { padding: 12px 14px; border-radius: 6px; margin-bottom: 16px; }
+    .success  { background: #e8f7ef; color: #166534; border: 1px solid #b7ebca; }
+    .error    { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+
+    .login-option {
+      border-radius: 8px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+    }
+
+    .login-option.featured { border: 2px solid #0078d4; }
+    .login-option.standard { border: 1px solid #dde3ec; }
+
+    .option-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .option-header strong { font-size: 15px; }
+
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+
+    .badge-blue  { background: #e8f0fe; color: #0078d4; }
+    .badge-grey  { background: #f3f4f6; color: #6b7280; }
+
+    .option-desc {
+      font-size: 13px;
+      color: #6b7280;
+      margin: 0 0 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 0;
+      border-radius: 6px;
+      padding: 11px 16px;
+      font-weight: 700;
+      font-size: 14px;
+      text-decoration: none;
+      cursor: pointer;
+      color: white;
+    }
+
+    .btn-ms     { background: #0078d4; }
+    .btn-google { background: white; border: 1px solid #c7d0dd; color: #1f2937; }
+    .btn-teal   { background: #0f766e; }
+
+    input[type="email"], input[type="password"] {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #c7d0dd;
+      border-radius: 6px;
+      font: inherit;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 18px 0 6px;
+      color: #9ca3af;
+      font-size: 12px;
+    }
+
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: #e5eaf1;
+    }
+
+    footer {
+      text-align: center;
+      padding: 16px;
+      font-size: 12px;
+      color: #9ca3af;
+    }
+
+    @media (max-width: 520px) {
+      header { padding: 20px; }
+      .login-card { padding: 22px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AI-Powered Exam Evaluation</h1>
+    <p>Automated scoring, feedback, and email delivery for candidate assessments</p>
+  </header>
+
+  <main>
+    <div class="login-card">
+      <h2>Sign In</h2>
+      <p class="subtitle">Connect your email account to get started</p>
+
+      {% if message %}
+        <div class="message success">{{ message }}</div>
+      {% endif %}
+      {% if error %}
+        <div class="message error">{{ error }}</div>
+      {% endif %}
+
+      <!-- Microsoft OAuth -->
+      <div class="login-option featured">
+        <div class="option-header">
+          <svg width="20" height="20" viewBox="0 0 23 23">
+            <rect width="11" height="11" fill="#f35325"/>
+            <rect x="12" width="11" height="11" fill="#81bc06"/>
+            <rect y="12" width="11" height="11" fill="#05a6f0"/>
+            <rect x="12" y="12" width="11" height="11" fill="#ffba08"/>
+          </svg>
+          <strong>Microsoft 365 / Outlook</strong>
+        </div>
+        <p class="option-desc">Sign in with your company Microsoft account to send emails via Outlook.</p>
+        <a href="/ms/login" class="btn btn-ms">
+          <svg width="16" height="16" viewBox="0 0 23 23">
+            <rect width="11" height="11" fill="#f35325"/>
+            <rect x="12" width="11" height="11" fill="#81bc06"/>
+            <rect y="12" width="11" height="11" fill="#05a6f0"/>
+            <rect x="12" y="12" width="11" height="11" fill="#ffba08"/>
+          </svg>
+          Sign in with Microsoft
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <footer>AI Exam Evaluation System &mdash; NxtWave</footer>
+</body>
+</html>

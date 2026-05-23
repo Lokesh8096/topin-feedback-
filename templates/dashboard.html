@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — Exam Evaluation</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f5f7fb;
+      color: #1f2937;
+    }
+
+    header {
+      background: #16324f;
+      color: white;
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    header .brand h1 { margin: 0 0 4px; font-size: 24px; }
+    header .brand p  { margin: 0; color: #d8e2ef; font-size: 13px; }
+
+    .session-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255,255,255,.1);
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 8px;
+      padding: 10px 16px;
+    }
+
+    .session-bar .account-info {
+      font-size: 13px;
+      color: #d8e2ef;
+    }
+
+    .session-bar .account-email {
+      font-weight: 700;
+      color: #fff;
+      font-size: 14px;
+    }
+
+    .session-bar .provider-tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 700;
+      background: rgba(255,255,255,.2);
+      color: #fff;
+    }
+
+    .btn-logout {
+      display: inline-block;
+      background: #be123c;
+      color: white;
+      border: 0;
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    section {
+      background: white;
+      border: 1px solid #dde3ec;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    h2 { margin: 0 0 16px; font-size: 20px; }
+
+    form { display: grid; gap: 14px; }
+
+    label { display: grid; gap: 6px; font-weight: 700; }
+
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #c7d0dd;
+      border-radius: 6px;
+      font: inherit;
+      background: white;
+    }
+
+    button, .button {
+      display: inline-block;
+      border: 0;
+      border-radius: 6px;
+      background: #0f766e;
+      color: white;
+      padding: 11px 16px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      width: fit-content;
+    }
+
+    button.secondary, .button.secondary { background: #334155; }
+    button.danger                        { background: #be123c; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .stat {
+      border: 1px solid #dde3ec;
+      border-radius: 8px;
+      padding: 16px;
+      background: #fbfcfe;
+    }
+
+    .stat strong { display: block; font-size: 24px; margin-top: 8px; }
+
+    .message { padding: 12px 14px; border-radius: 6px; margin-bottom: 16px; }
+    .success  { background: #e8f7ef; color: #166534; border: 1px solid #b7ebca; }
+    .error    { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1050px;
+    }
+
+    th, td {
+      border-bottom: 1px solid #e5eaf1;
+      padding: 10px;
+      text-align: left;
+      vertical-align: top;
+      font-size: 14px;
+    }
+
+    th { background: #eef3f8; font-size: 13px; }
+
+    .feedback { max-width: 360px; line-height: 1.4; }
+
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+    .sender-badge {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 6px;
+      padding: 10px 14px;
+      color: #166534;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    @media (max-width: 760px) {
+      header { padding: 16px; }
+      main   { padding: 16px; }
+      .grid  { grid-template-columns: 1fr; }
+      .session-bar { width: 100%; }
+    }
+
+    /* ── Processing overlay ── */
+    #processingOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 25, 42, 0.82);
+      backdrop-filter: blur(3px);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .loader-card {
+      background: #fff;
+      border-radius: 18px;
+      padding: 44px 40px 36px;
+      max-width: 440px;
+      width: 92%;
+      text-align: center;
+      box-shadow: 0 28px 80px rgba(0,0,0,.35);
+    }
+
+    .loader-ring {
+      width: 64px;
+      height: 64px;
+      border: 6px solid #e5eaf1;
+      border-top-color: #0f766e;
+      border-right-color: #0ea5e9;
+      border-radius: 50%;
+      animation: spin 0.85s linear infinite;
+      margin: 0 auto 22px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loader-title {
+      margin: 0 0 4px;
+      font-size: 20px;
+      color: #16324f;
+      font-weight: 700;
+    }
+
+    .loader-subtitle {
+      margin: 0 0 26px;
+      font-size: 13px;
+      color: #9ca3af;
+    }
+
+    .loader-stage {
+      padding: 10px 16px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 8px;
+      color: #166534;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 20px;
+      transition: opacity 0.3s;
+    }
+
+    .loader-counter-wrap {
+      display: none;
+      margin-bottom: 18px;
+    }
+
+    .loader-counter-num {
+      font-size: 48px;
+      font-weight: 800;
+      color: #16324f;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .loader-counter-label {
+      font-size: 13px;
+      color: #6b7280;
+      margin-top: 4px;
+    }
+
+    .loader-bar-track {
+      background: #e5eaf1;
+      border-radius: 99px;
+      height: 7px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+
+    .loader-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0f766e, #0ea5e9);
+      border-radius: 99px;
+      transition: width 0.8s ease;
+    }
+
+    .loader-elapsed {
+      font-size: 12px;
+      color: #b0b8c4;
+    }
+
+    .loader-dots::after {
+      content: '';
+      animation: dots 1.4s steps(4, end) infinite;
+    }
+    @keyframes dots {
+      0%   { content: ''; }
+      25%  { content: '.'; }
+      50%  { content: '..'; }
+      75%  { content: '...'; }
+      100% { content: ''; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>AI-Powered Exam Evaluation</h1>
+      <p>Upload MCQ and coding result files to generate scores, feedback, reports, and emails.</p>
+    </div>
+
+    <div class="session-bar">
+      <div>
+        <div class="account-info">
+          {% if ms_mode %}
+            <span class="provider-tag">Microsoft</span>
+          {% elif smtp_mode %}
+            <span class="provider-tag">Outlook SMTP</span>
+          {% else %}
+            <span class="provider-tag">Google</span>
+          {% endif %}
+        </div>
+        <div class="account-email">{{ session_email }}</div>
+      </div>
+      <a href="/logout" class="btn-logout">Logout</a>
+    </div>
+  </header>
+
+  <main>
+    {% if message %}
+      <div class="message success">{{ message }}</div>
+    {% endif %}
+    {% if error %}
+      <div class="message error">{{ error }}</div>
+    {% endif %}
+
+    <!-- ── Upload Files ────────────────────────────────────── -->
+    <section>
+      <h2>Upload Result Files</h2>
+      <form id="processForm" action="/process" method="post" enctype="multipart/form-data">
+        <label>
+          MCQ Results File
+          <input type="file" name="mcq_file" accept=".csv,.xlsx,.xls" required>
+        </label>
+        <label>
+          Coding Results File
+          <input type="file" name="coding_file" accept=".csv,.xlsx,.xls" required>
+        </label>
+        <button type="submit">Process Files</button>
+      </form>
+
+      <!-- localStorage status bar -->
+      <div id="lsBar" style="display:none;margin-top:18px;padding:12px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <span style="font-size:13px;color:#64748b;">
+          &#128190; Cached in browser &mdash; <strong id="lsExpiry" style="color:#0f766e;"></strong>
+        </span>
+        <button type="button" onclick="clearLocalData()"
+          style="margin-left:auto;padding:6px 14px;font-size:13px;background:#be123c;color:#fff;border:0;border-radius:6px;cursor:pointer;font-weight:700;">
+          &#10005; Clear Stored Data
+        </button>
+      </div>
+    </section>
+
+    <!-- Restoring overlay -->
+    <div id="restoringOverlay" style="display:none;position:fixed;inset:0;background:rgba(12,25,42,.75);backdrop-filter:blur(3px);z-index:9998;align-items:center;justify-content:center;">
+      <div style="background:#fff;border-radius:14px;padding:36px 40px;text-align:center;max-width:360px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.3);">
+        <div style="width:48px;height:48px;border:5px solid #e5eaf1;border-top-color:#0f766e;border-radius:50%;animation:spin .85s linear infinite;margin:0 auto 18px;"></div>
+        <h3 style="margin:0 0 6px;color:#16324f;">Restoring Session</h3>
+        <p style="margin:0;color:#6b7280;font-size:14px;">Loading your previous results from browser cache&hellip;</p>
+      </div>
+    </div>
+
+    {% if results %}
+      <!-- ── Dashboard ───────────────────────────────────────── -->
+      <section>
+        <h2>Dashboard</h2>
+        <div class="grid">
+          <div class="stat">Total Candidates<strong>{{ stats.total_candidates }}</strong></div>
+          <div class="stat">Average Score<strong>{{ stats.average_score }}%</strong></div>
+          <div class="stat">Top Performers<strong>{{ stats.top_performers|length }}</strong></div>
+          <div class="stat">Weak Performers<strong>{{ stats.weak_performers|length }}</strong></div>
+        </div>
+      </section>
+
+      <!-- ── Exports & Email ─────────────────────────────────── -->
+      <section>
+        <h2>Exports and Email</h2>
+        <div class="actions" style="margin-bottom: 18px;">
+          {% if report_available %}
+            <a class="button secondary" href="/download-report">Download Excel Report</a>
+          {% endif %}
+        </div>
+
+        <form action="/send-emails" method="post">
+          <div>
+            <p style="margin: 0 0 6px; font-weight: 700;">Send From</p>
+            <div class="sender-badge">&#10003; {{ session_email }}</div>
+          </div>
+          <label>
+            Reply-To (optional)
+            <input type="email" name="reply_to_email" placeholder="instructor.central@nxtwave.co.in">
+            <span style="font-size:12px;color:#6b7280;font-weight:400;">Candidate replies will go to this address. Leave blank to use the sender address.</span>
+          </label>
+          <button type="submit">Send Emails to All Candidates</button>
+        </form>
+      </section>
+
+      <!-- ── Results Table ───────────────────────────────────── -->
+      <section>
+        <h2>Candidate Results</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Candidate ID</th>
+                <th>Email</th>
+                <th>MCQs</th>
+                <th>Correct</th>
+                <th>Incorrect</th>
+                <th>Coding</th>
+                <th>MCQ Score</th>
+                <th>Coding Score</th>
+                <th>Total Score</th>
+                <th>%</th>
+                <th>Level</th>
+                <th>Good Points</th>
+                <th>Remarks</th>
+                <th>Overall Feedback</th>
+                <th>Edit</th>
+                <th>Preview</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in results %}
+                <tr>
+                  <td style="font-size:12px;">{{ row.candidate_id }}</td>
+                  <td>{{ row.email or "—" }}</td>
+                  <td>{{ row.attempted_mcqs|int }}/{{ row.total_mcqs|int }}</td>
+                  <td>{{ row.correct_answers|int }}</td>
+                  <td>{{ row.incorrect_answers|int }}</td>
+                  <td>{{ row.attempted_coding_questions|int }}/{{ row.total_coding_questions|int }}</td>
+                  <td>{{ row.mcq_score }} / {{ row.mcq_max_score }}</td>
+                  <td>{{ row.coding_score }} / {{ row.coding_max_score }}</td>
+                  <td>{{ row.total_final_score }} / {{ row.max_score }}</td>
+                  <td>{{ row.percentage }}%</td>
+                  <td>{{ row.performance_level }}</td>
+                  <td class="feedback">{{ row.good_points }}</td>
+                  <td class="feedback">
+                    {% if row.remarks is iterable and row.remarks is not string %}
+                      {% if row.remarks | list | length == 0 %}
+                        <span style="color:#6b7280;">No specific gaps identified.</span>
+                      {% else %}
+                        {% for r in row.remarks %}
+                          <div style="margin-bottom:8px;padding:8px 10px;background:#fff8f0;border-left:3px solid #f59e0b;border-radius:3px;">
+                            <div style="font-weight:700;color:#92400e;font-size:13px;">{{ r.concept or r.topic }}</div>
+                            <div style="color:#7c2d12;font-size:12px;margin-top:2px;">{{ r.weakness or r.mistake }}</div>
+                            {% if r.resources %}
+                              <div style="margin-top:4px;">
+                                {% for res in r.resources %}
+                                  <a href="{{ res.url }}" target="_blank"
+                                     style="display:inline-block;font-size:11px;color:#0f766e;text-decoration:underline;margin-right:6px;">
+                                    &#128218; {{ res.title }}
+                                  </a>
+                                {% endfor %}
+                              </div>
+                            {% endif %}
+                          </div>
+                        {% endfor %}
+                      {% endif %}
+                    {% else %}
+                      {{ row.remarks }}
+                    {% endif %}
+                  </td>
+                  <td class="feedback">{{ row.overall_feedback }}</td>
+                  <td>
+                    <button class="secondary" style="padding:5px 10px;font-size:12px;"
+                      onclick="openEdit('{{ loop.index0 }}')">Edit</button>
+                  </td>
+                  <td>
+                    <a href="/preview-email?cid={{ row.candidate_id }}" target="_blank"
+                       style="display:inline-block;padding:5px 10px;font-size:12px;background:#0ea5e9;color:#fff;border-radius:5px;text-decoration:none;font-weight:600;">
+                      Preview
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% endif %}
+  </main>
+
+  <!-- ── Edit Feedback Modal ──────────────────────────────────────── -->
+  <div id="editModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:10px;padding:28px;width:min(620px,92vw);max-height:88vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.2);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+        <h2 style="margin:0;font-size:18px;">Edit Feedback</h2>
+        <button onclick="closeEdit()" style="background:none;border:none;font-size:22px;cursor:pointer;color:#6b7280;">&times;</button>
+      </div>
+      <form action="/update-candidate" method="post" style="display:grid;gap:14px;">
+        <input type="hidden" id="edit_candidate_id" name="candidate_id">
+
+        <label style="display:grid;gap:6px;font-weight:700;">
+          Candidate ID
+          <input id="edit_cid_display" type="text" disabled style="background:#f3f4f6;color:#6b7280;">
+        </label>
+
+        <label style="display:grid;gap:6px;font-weight:700;">
+          Good Points
+          <textarea id="edit_good_points" name="good_points" rows="3"
+            style="padding:10px;border:1px solid #c7d0dd;border-radius:6px;font:inherit;resize:vertical;"></textarea>
+        </label>
+
+        <label style="display:grid;gap:6px;font-weight:700;">
+          Remarks / Areas to Improve
+          <textarea id="edit_remarks" name="remarks" rows="5"
+            style="padding:10px;border:1px solid #c7d0dd;border-radius:6px;font:inherit;resize:vertical;"></textarea>
+          <span style="font-size:12px;color:#6b7280;font-weight:400;">Write plain text. Each line will appear as a separate point in the email.</span>
+        </label>
+
+        <label style="display:grid;gap:6px;font-weight:700;">
+          Overall Feedback
+          <textarea id="edit_overall_feedback" name="overall_feedback" rows="3"
+            style="padding:10px;border:1px solid #c7d0dd;border-radius:6px;font:inherit;resize:vertical;"></textarea>
+        </label>
+
+        <div style="display:flex;gap:10px;justify-content:flex-end;">
+          <button type="button" onclick="closeEdit()" class="secondary">Cancel</button>
+          <button type="submit">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    var CANDIDATES = {{ results | tojson }};
+
+    function openEdit(idx) {
+      var row = CANDIDATES[idx];
+      if (!row) { alert('Could not load candidate data.'); return; }
+
+      document.getElementById('edit_candidate_id').value     = row.candidate_id;
+      document.getElementById('edit_cid_display').value      = row.candidate_id;
+      document.getElementById('edit_good_points').value      = row.good_points || '';
+      document.getElementById('edit_overall_feedback').value = row.overall_feedback || '';
+
+      var remarks = row.remarks;
+      if (Array.isArray(remarks)) {
+        document.getElementById('edit_remarks').value = remarks
+          .map(function(r) {
+            return (r.concept || r.topic || '') + ': ' + (r.weakness || r.mistake || '');
+          })
+          .join('\n');
+      } else {
+        document.getElementById('edit_remarks').value = remarks || '';
+      }
+
+      document.getElementById('editModal').style.display = 'flex';
+    }
+
+    function closeEdit() {
+      document.getElementById('editModal').style.display = 'none';
+    }
+
+    document.getElementById('editModal').addEventListener('click', function(e) {
+      if (e.target === this) closeEdit();
+    });
+
+    // ── localStorage management ──────────────────────────────────────────────
+    (function () {
+      var SESSION_EMAIL   = {{ session_email | tojson }};
+      var SERVER_HAS_DATA = CANDIDATES && CANDIDATES.length > 0;
+      var LS_KEY          = 'examData_' + SESSION_EMAIL;
+      var TWO_HOURS_MS    = 2 * 60 * 60 * 1000;
+
+      // ① When server just rendered results → save/refresh localStorage
+      if (SERVER_HAS_DATA) {
+        var payload = { results: CANDIDATES, expires_at: Date.now() + TWO_HOURS_MS };
+        try { localStorage.setItem(LS_KEY, JSON.stringify(payload)); } catch (e) {}
+      }
+
+      // ② When server has NO results → try to restore from localStorage
+      if (!SERVER_HAS_DATA) {
+        var raw = null;
+        try { raw = localStorage.getItem(LS_KEY); } catch (e) {}
+        if (raw) {
+          var stored = null;
+          try { stored = JSON.parse(raw); } catch (e) {}
+          if (stored && stored.expires_at > Date.now() && stored.results && stored.results.length > 0) {
+            // Show restoring overlay then POST to server
+            document.getElementById('restoringOverlay').style.display = 'flex';
+            fetch('/restore-data', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ results: stored.results })
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (resp) {
+              if (resp.ok) {
+                window.location.reload();
+              } else {
+                document.getElementById('restoringOverlay').style.display = 'none';
+              }
+            })
+            .catch(function () {
+              document.getElementById('restoringOverlay').style.display = 'none';
+            });
+            return; // skip expiry bar update while restoring
+          } else {
+            // Expired — clean up silently
+            try { localStorage.removeItem(LS_KEY); } catch (e) {}
+          }
+        }
+      }
+
+      // ③ Show / update the localStorage status bar
+      function updateBar() {
+        var raw2 = null;
+        try { raw2 = localStorage.getItem(LS_KEY); } catch (e) {}
+        var bar = document.getElementById('lsBar');
+        var expiryEl = document.getElementById('lsExpiry');
+        if (!raw2) { if (bar) bar.style.display = 'none'; return; }
+        var d = null;
+        try { d = JSON.parse(raw2); } catch (e) {}
+        if (!d || d.expires_at <= Date.now()) {
+          try { localStorage.removeItem(LS_KEY); } catch (e) {}
+          if (bar) bar.style.display = 'none';
+          return;
+        }
+        var remaining = d.expires_at - Date.now();
+        var h = Math.floor(remaining / 3600000);
+        var m = Math.floor((remaining % 3600000) / 60000);
+        var label = (h > 0 ? h + 'h ' : '') + m + 'm remaining';
+        if (bar)     bar.style.display = 'flex';
+        if (expiryEl) expiryEl.textContent = label;
+      }
+
+      updateBar();
+      setInterval(updateBar, 60000);
+    })();
+
+    // Clear button handler (global so inline onclick works)
+    function clearLocalData() {
+      var SESSION_EMAIL = {{ session_email | tojson }};
+      try { localStorage.removeItem('examData_' + SESSION_EMAIL); } catch (e) {}
+      // Also clear server-side memory
+      fetch('/clear-data', { method: 'POST' })
+        .then(function () { window.location.href = '/dashboard'; })
+        .catch(function () { window.location.href = '/dashboard'; });
+    }
+  </script>
+
+  <!-- ── Processing Overlay ──────────────────────────────────────────── -->
+  <div id="processingOverlay">
+    <div class="loader-card">
+      <div class="loader-ring"></div>
+      <h3 class="loader-title">Processing Student Data</h3>
+      <p class="loader-subtitle">Please keep this tab open<span class="loader-dots"></span></p>
+
+      <div id="loaderStage" class="loader-stage">Uploading files...</div>
+
+      <div id="loaderCounterWrap" class="loader-counter-wrap">
+        <div class="loader-counter-num" id="loaderCount">0</div>
+        <div class="loader-counter-label">students analyzed so far</div>
+      </div>
+
+      <div class="loader-bar-track">
+        <div class="loader-bar-fill" id="loaderBar"></div>
+      </div>
+
+      <div class="loader-elapsed">Elapsed: <span id="loaderElapsed">0s</span></div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    var form    = document.getElementById('processForm');
+    var overlay = document.getElementById('processingOverlay');
+    var stageEl = document.getElementById('loaderStage');
+    var counterWrap = document.getElementById('loaderCounterWrap');
+    var countEl = document.getElementById('loaderCount');
+    var barEl   = document.getElementById('loaderBar');
+    var elapsedEl = document.getElementById('loaderElapsed');
+
+    // Stages: [ms-after-submit, label, progress-%]
+    var stages = [
+      [0,      'Uploading files…',            5],
+      [2000,   'Parsing MCQ data…',           18],
+      [4500,   'Parsing coding data…',        30],
+      [7000,   'Calculating scores…',         45],
+      [11000,  'Generating AI feedback…',     62],
+      [35000,  'Still working — almost done…', 82],
+      [70000,  'Finalizing results…',         94],
+    ];
+
+    // Read MCQ CSV client-side to count unique candidate IDs
+    function countStudentsFromCSV(file) {
+      return new Promise(function (resolve) {
+        if (!file || !/\.csv$/i.test(file.name)) { resolve(0); return; }
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            var lines = e.target.result.split('\n').filter(function (l) { return l.trim(); });
+            if (lines.length < 2) { resolve(0); return; }
+            var header = lines[0].toLowerCase().split(',').map(function (h) {
+              return h.replace(/"/g, '').trim();
+            });
+            var idx = header.findIndex(function (h) {
+              return h === 'candidate_id' || h.startsWith('candidate');
+            });
+            if (idx < 0) { resolve(0); return; }
+            var ids = new Set(lines.slice(1).map(function (l) {
+              return (l.split(',')[idx] || '').replace(/"/g, '').trim();
+            }).filter(Boolean));
+            resolve(ids.size);
+          } catch (_) { resolve(0); }
+        };
+        reader.onerror = function () { resolve(0); };
+        reader.readAsText(file.slice(0, 600000));
+      });
+    }
+
+    function formatElapsed(s) {
+      return s < 60 ? s + 's' : Math.floor(s / 60) + 'm ' + (s % 60) + 's';
+    }
+
+    form.addEventListener('submit', function () {
+      // Show overlay immediately (form still submits normally)
+      overlay.style.display = 'flex';
+
+      // Elapsed timer
+      var elapsed = 0;
+      setInterval(function () {
+        elapsed++;
+        elapsedEl.textContent = formatElapsed(elapsed);
+      }, 1000);
+
+      // Stage progression
+      stages.forEach(function (s) {
+        setTimeout(function () {
+          stageEl.style.opacity = '0';
+          setTimeout(function () {
+            stageEl.textContent = s[1];
+            barEl.style.width   = s[2] + '%';
+            stageEl.style.opacity = '1';
+          }, 200);
+        }, s[0]);
+      });
+
+      // Try to count students and animate counter
+      var mcqInput = form.querySelector('input[name="mcq_file"]');
+      var mcqFile  = mcqInput && mcqInput.files[0];
+
+      countStudentsFromCSV(mcqFile).then(function (total) {
+        if (total < 1) return;
+
+        counterWrap.style.display = 'block';
+        stageEl.textContent = 'Generating AI feedback for ' + total + ' students…';
+        barEl.style.width = '62%';
+
+        // Animate counter: spread across ~2.5 s per student, cap at 90 % of total
+        var msPerStudent = Math.max(300, Math.min(3000, 80000 / total));
+        var current = 0;
+        var target  = Math.round(total * 0.92);
+        var tick    = Math.max(1, Math.round(target / (msPerStudent * target / 120)));
+
+        var counter = setInterval(function () {
+          current = Math.min(current + tick, target);
+          countEl.textContent = current;
+          // widen bar proportionally within the feedback phase (62–90 %)
+          var pct = 62 + Math.round((current / total) * 28);
+          barEl.style.width = Math.min(pct, 90) + '%';
+          if (current >= target) clearInterval(counter);
+        }, 120);
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exam Evaluation</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f5f7fb;
+      color: #1f2937;
+    }
+
+    header {
+      background: #16324f;
+      color: white;
+      padding: 28px 32px;
+    }
+
+    header h1 { margin: 0 0 6px; font-size: 28px; }
+    header p  { margin: 0; color: #d8e2ef; }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    section {
+      background: white;
+      border: 1px solid #dde3ec;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    h2 { margin: 0 0 16px; font-size: 20px; }
+
+    form { display: grid; gap: 14px; }
+
+    label { display: grid; gap: 6px; font-weight: 700; }
+
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #c7d0dd;
+      border-radius: 6px;
+      font: inherit;
+      background: white;
+    }
+
+    button, .button {
+      display: inline-block;
+      border: 0;
+      border-radius: 6px;
+      background: #0f766e;
+      color: white;
+      padding: 11px 16px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      width: fit-content;
+    }
+
+    button.secondary, .button.secondary { background: #334155; }
+    button.danger                        { background: #be123c; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .stat {
+      border: 1px solid #dde3ec;
+      border-radius: 8px;
+      padding: 16px;
+      background: #fbfcfe;
+    }
+
+    .stat strong { display: block; font-size: 24px; margin-top: 8px; }
+
+    .message { padding: 12px 14px; border-radius: 6px; margin-bottom: 16px; }
+    .success  { background: #e8f7ef; color: #166534; border: 1px solid #b7ebca; }
+    .error    { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+    .warn     { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1050px;
+    }
+
+    th, td {
+      border-bottom: 1px solid #e5eaf1;
+      padding: 10px;
+      text-align: left;
+      vertical-align: top;
+      font-size: 14px;
+    }
+
+    th { background: #eef3f8; font-size: 13px; }
+
+    .feedback { max-width: 360px; line-height: 1.4; }
+
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+    /* Connected accounts list */
+    .account-list { display: grid; gap: 10px; margin-bottom: 16px; }
+
+    .account-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 6px;
+      padding: 10px 14px;
+    }
+
+    .account-row span { font-weight: 600; color: #166534; }
+
+    .connect-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: white;
+      border: 1px solid #c7d0dd;
+      border-radius: 6px;
+      padding: 10px 16px;
+      font-weight: 700;
+      text-decoration: none;
+      color: #1f2937;
+      cursor: pointer;
+      width: fit-content;
+    }
+
+    .connect-btn:hover { background: #f8fafc; }
+
+    .logged-in-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+
+    .logged-in-bar span { font-weight: 600; color: #1e40af; font-size: 15px; }
+
+    .sender-badge {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 6px;
+      padding: 10px 14px;
+      color: #166534;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    @media (max-width: 760px) {
+      header { padding: 22px; }
+      main   { padding: 16px; }
+      .grid  { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AI-Powered Exam Evaluation</h1>
+    <p>Upload MCQ and coding result files to generate scores, feedback, reports, and emails.</p>
+  </header>
+
+  <main>
+    {% if message %}
+      <div class="message success">{{ message }}</div>
+    {% endif %}
+    {% if error %}
+      <div class="message error">{{ error }}</div>
+    {% endif %}
+
+    <!-- ── Email Account ─────────────────────────────────── -->
+    <section>
+      <h2>Email Account</h2>
+
+      {% if session_email %}
+        <!-- Already connected -->
+        <div class="logged-in-bar">
+          {% if ms_mode %}
+            <span>&#10003; Connected via Microsoft &mdash; {{ session_email }}</span>
+            <form action="/ms/disconnect" method="post" style="margin:0;">
+              <button type="submit" class="danger" style="font-size:13px;padding:6px 12px;">Disconnect</button>
+            </form>
+          {% elif smtp_mode %}
+            <span>&#10003; Connected via Outlook SMTP &mdash; {{ session_email }}</span>
+            <form action="/smtp/disconnect" method="post" style="margin:0;">
+              <button type="submit" class="danger" style="font-size:13px;padding:6px 12px;">Disconnect</button>
+            </form>
+          {% else %}
+            <span>&#10003; Logged in via Google &mdash; {{ session_email }}</span>
+            <div style="display:flex;gap:10px;">
+              <a href="/oauth/login" class="connect-btn" style="font-size:13px;padding:6px 12px;">Switch Account</a>
+              <a href="/logout" class="button danger" style="font-size:13px;padding:6px 12px;">Log Out</a>
+            </div>
+          {% endif %}
+        </div>
+
+      {% else %}
+        <!-- Not connected — show all login options -->
+        <p style="color:#6b7280;margin:0 0 20px;font-size:14px;">
+          Log in with your email account to send evaluation emails. Each manager logs in with their own account.
+        </p>
+
+        <!-- ① Microsoft OAuth (recommended for company email) -->
+        {% if ms_configured %}
+        <div style="border:2px solid #0078d4;border-radius:8px;padding:18px 20px;margin-bottom:16px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+            <svg width="20" height="20" viewBox="0 0 23 23"><rect width="11" height="11" fill="#f35325"/><rect x="12" width="11" height="11" fill="#81bc06"/><rect y="12" width="11" height="11" fill="#05a6f0"/><rect x="12" y="12" width="11" height="11" fill="#ffba08"/></svg>
+            <strong style="font-size:15px;">Microsoft 365 / Outlook</strong>
+            <span style="font-size:11px;background:#e8f0fe;color:#0078d4;padding:2px 8px;border-radius:10px;font-weight:700;">RECOMMENDED</span>
+          </div>
+          <p style="font-size:13px;color:#6b7280;margin:0 0 12px;">Sends directly from your company Outlook email via Microsoft OAuth.</p>
+          <a href="/ms/login" class="button" style="display:inline-flex;align-items:center;gap:8px;background:#0078d4;text-decoration:none;">
+            <svg width="16" height="16" viewBox="0 0 23 23"><rect width="11" height="11" fill="#f35325"/><rect x="12" width="11" height="11" fill="#81bc06"/><rect y="12" width="11" height="11" fill="#05a6f0"/><rect x="12" y="12" width="11" height="11" fill="#ffba08"/></svg>
+            Sign in with Microsoft
+          </a>
+        </div>
+        {% endif %}
+
+        <!-- ② Outlook SMTP (fallback if SMTP Auth is enabled by admin) -->
+        <div style="border:1px solid #dde3ec;border-radius:8px;padding:18px 20px;margin-bottom:16px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+            <strong style="font-size:15px;">Outlook SMTP</strong>
+            <span style="font-size:11px;background:#f3f4f6;color:#6b7280;padding:2px 8px;border-radius:10px;">Requires SMTP Auth enabled by IT admin</span>
+          </div>
+          <form action="/smtp/connect" method="post" style="display:grid;gap:10px;">
+            <input type="email" name="smtp_email" placeholder="yourname@nxtwave.co.in" required
+              style="padding:10px;border:1px solid #c7d0dd;border-radius:6px;font:inherit;">
+            <input type="password" name="smtp_password" placeholder="Password or App Password"
+              style="padding:10px;border:1px solid #c7d0dd;border-radius:6px;font:inherit;">
+            <button type="submit" style="width:fit-content;">Connect via SMTP</button>
+          </form>
+        </div>
+
+        <!-- ③ Google OAuth -->
+        {% if oauth_configured %}
+        <div style="border:1px solid #dde3ec;border-radius:8px;padding:18px 20px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+            <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.35-8.16 2.35-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+            <strong style="font-size:15px;">Google / Gmail</strong>
+          </div>
+          <a href="/oauth/login" class="connect-btn">Log in with Google</a>
+        </div>
+        {% endif %}
+      {% endif %}
+    </section>
+
+    <!-- ── Upload Files ────────────────────────────────────── -->
+    <section>
+      <h2>Upload Result Files</h2>
+      <form action="/process" method="post" enctype="multipart/form-data">
+        <label>
+          MCQ Results File
+          <input type="file" name="mcq_file" accept=".csv,.xlsx,.xls" required>
+        </label>
+        <label>
+          Coding Results File
+          <input type="file" name="coding_file" accept=".csv,.xlsx,.xls" required>
+        </label>
+        <button type="submit">Process Files</button>
+      </form>
+    </section>
+
+    <!-- ── Test Email ──────────────────────────────────────── -->
+    <section>
+      <h2>Send Test Email</h2>
+      {% if session_email %}
+        <form action="/send-test-email" method="post">
+          <div>
+            <p style="margin: 0 0 6px; font-weight: 700;">Send From</p>
+            <div class="sender-badge">&#10003; {{ session_email }}</div>
+          </div>
+          <label>
+            Send To (test recipient)
+            <input type="email" name="test_receiver_email" placeholder="recipient@example.com" required>
+          </label>
+          <label>
+            Reply-To (optional)
+            <input type="email" name="reply_to_email" placeholder="instructor.central@nxtwave.co.in">
+            <span style="font-size:12px;color:#6b7280;font-weight:400;">If set, candidate replies will go to this address instead of the sender.</span>
+          </label>
+          <button type="submit">Send Test Email</button>
+        </form>
+      {% else %}
+        <p style="color: #6b7280; margin: 0;">Log in with Google above to send test emails.</p>
+      {% endif %}
+    </section>
+
+    {% if results %}
+      <!-- ── Dashboard ───────────────────────────────────────── -->
+      <section>
+        <h2>Dashboard</h2>
+        <div class="grid">
+          <div class="stat">Total Candidates<strong>{{ stats.total_candidates }}</strong></div>
+          <div class="stat">Average Score<strong>{{ stats.average_score }}%</strong></div>
+          <div class="stat">Top Performers<strong>{{ stats.top_performers|length }}</strong></div>
+          <div class="stat">Weak Performers<strong>{{ stats.weak_performers|length }}</strong></div>
+        </div>
+      </section>
+
+      <!-- ── Exports & Email ─────────────────────────────────── -->
+      <section>
+        <h2>Exports and Email</h2>
+        <div class="actions" style="margin-bottom: 18px;">
+          {% if report_available %}
+            <a class="button secondary" href="/download-report">Download Excel Report</a>
+          {% endif %}
+        </div>
+
+        {% if session_email %}
+          <form action="/send-emails" method="post">
+            <div>
+              <p style="margin: 0 0 6px; font-weight: 700;">Send From</p>
+              <div class="sender-badge">&#10003; {{ session_email }}</div>
+            </div>
+            <label>
+              Reply-To (optional)
+              <input type="email" name="reply_to_email" placeholder="instructor.central@nxtwave.co.in">
+              <span style="font-size:12px;color:#6b7280;font-weight:400;">Candidate replies will go to this address. Leave blank to use the sender address.</span>
+            </label>
+            <button type="submit">Send Emails to All Candidates</button>
+          </form>
+        {% else %}
+          <p style="color: #6b7280; margin: 0;">Log in with Google above to send emails.</p>
+        {% endif %}
+      </section>
+
+      <!-- ── Results Table ───────────────────────────────────── -->
+      <section>
+        <h2>Candidate Results</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Candidate ID</th>
+                <th>Email</th>
+                <th>MCQs</th>
+                <th>Correct</th>
+                <th>Incorrect</th>
+                <th>Coding</th>
+                <th>MCQ Score</th>
+                <th>Coding Score</th>
+                <th>Total Score</th>
+                <th>%</th>
+                <th>Level</th>
+                <th>Good Points</th>
+                <th>Remarks</th>
+                <th>Overall Feedback</th>
+                <th>Edit</th>
+                <th>Preview</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in results %}
+                <tr>
+                  <td style="font-size:12px;">{{ row.candidate_id }}</td>
+                  <td>{{ row.email or "—" }}</td>
+                  <td>{{ row.attempted_mcqs|int }}/{{ row.total_mcqs|int }}</td>
+                  <td>{{ row.correct_answers|int }}</td>
+                  <td>{{ row.incorrect_answers|int }}</td>
+                  <td>{{ row.attempted_coding_questions|int }}/{{ row.total_coding_questions|int }}</td>
+                  <td>{{ row.mcq_score }} / {{ row.mcq_max_score }}</td>
+                  <td>{{ row.coding_score }} / {{ row.coding_max_score }}</td>
+                  <td>{{ row.total_final_score }} / {{ row.max_score }}</td>
+                  <td>{{ row.percentage }}%</td>
+                  <td>{{ row.performance_level }}</td>
+                  <td class="feedback">{{ row.good_points }}</td>
+                  <td class="feedback">
+                    {% if row.remarks is iterable and row.remarks is not string %}
+                      {% if row.remarks | list | length == 0 %}
+                        <span style="color:#6b7280;">No specific gaps identified.</span>
+                      {% else %}
+                        {% for r in row.remarks %}
+                          <div style="margin-bottom:8px;padding:8px 10px;background:#fff8f0;border-left:3px solid #f59e0b;border-radius:3px;">
+                            <div style="font-weight:700;color:#92400e;font-size:13px;">{{ r.concept or r.topic }}</div>
+                            <div style="color:#7c2d12;font-size:12px;margin-top:2px;">{{ r.weakness or r.mistake }}</div>
+                            {% if r.resources %}
+                              <div style="margin-top:4px;">
+                                {% for res in r.resources %}
+                                  <a href="{{ res.url }}" target="_blank"
+                                     style="display:inline-block;font-size:11px;color:#0f766e;text-decoration:underline;margin-right:6px;">
+                                    &#128218; {{ res.title }}
+                                  </a>
+                                {% endfor %}
+                              </div>
+                            {% endif %}
+                          </div>
+                        {% endfor %}
+                      {% endif %}
+                    {% else %}
+                      {{ row.remarks }}
+                    {% endif %}
+                  </td>
+                  <td class="feedback">{{ row.overall_feedback }}</td>
+                  <td>
+                    <button class="secondary" style="padding:5px 10px;font-size:12px;"
+                      onclick="openEdit('{{ loop.index0 }}')">Edit</button>
+                  </td>
+                  <td>
+                    <a href="/preview-email?cid={{ row.candidate_id }}" target="_blank"
+                       style="display:inline-block;padding:5px 10px;font-size:12px;background:#0ea5e9;color:#fff;border-radius:5px;text-decoration:none;font-weight:600;">
+                      Preview
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% endif %}
+  </main>
+
+  <!-- ── Edit Feedback Modal ──────────────────────────────────────── -->
+  <div id="editModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:10px;padding:28px;width:min(620px,92vw);max-height:88vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.2);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+        <h2 style="margin:0;font-size:18px;">Edit Feedback</h2>
+        <button onclick="closeEdit()" style="background:none;border:none;font-size:22px;cursor:pointer;color:#6b7280;">&times;</button>
+      </div>
+      <form action="/update-candidate" method="post" style="display:grid;gap:14px;">
+        <input type="hidden" id="edit_candidate_id" name="candidate_id">
+
+        <label style="display:grid;gap:6px;font-weight:700;">
+          Candidate ID
+          <input id="edit_cid_display" type="text" disabled style="background:#f3f4f6;color:#6b7280;">
+        </label>
+
+        <label style="display:grid;gap:6px;font-weight:700;">
+          Good Points
+          <textarea id="edit_good_points" name="good_points" rows="3"
+            style="padding:10px;border:1px solid #c7d0dd;border-radius:6px;font:inherit;resize:vertical;"></textarea>
+        </label>
+
+        <label style="display:grid;gap:6px;font-weight:700;">
+          Remarks / Areas to Improve
+          <textarea id="edit_remarks" name="remarks" rows="5"
+            style="padding:10px;border:1px solid #c7d0dd;border-radius:6px;font:inherit;resize:vertical;"></textarea>
+          <span style="font-size:12px;color:#6b7280;font-weight:400;">Write plain text. Each line will appear as a separate point in the email.</span>
+        </label>
+
+        <label style="display:grid;gap:6px;font-weight:700;">
+          Overall Feedback
+          <textarea id="edit_overall_feedback" name="overall_feedback" rows="3"
+            style="padding:10px;border:1px solid #c7d0dd;border-radius:6px;font:inherit;resize:vertical;"></textarea>
+        </label>
+
+        <div style="display:flex;gap:10px;justify-content:flex-end;">
+          <button type="button" onclick="closeEdit()" class="secondary">Cancel</button>
+          <button type="submit">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    var CANDIDATES = {{ results | tojson }};
+
+    function openEdit(idx) {
+      var row = CANDIDATES[idx];
+      if (!row) { alert('Could not load candidate data.'); return; }
+
+      document.getElementById('edit_candidate_id').value     = row.candidate_id;
+      document.getElementById('edit_cid_display').value      = row.candidate_id;
+      document.getElementById('edit_good_points').value      = row.good_points || '';
+      document.getElementById('edit_overall_feedback').value = row.overall_feedback || '';
+
+      var remarks = row.remarks;
+      if (Array.isArray(remarks)) {
+        document.getElementById('edit_remarks').value = remarks
+          .map(function(r) {
+            return (r.concept || r.topic || '') + ': ' + (r.weakness || r.mistake || '');
+          })
+          .join('\n');
+      } else {
+        document.getElementById('edit_remarks').value = remarks || '';
+      }
+
+      document.getElementById('editModal').style.display = 'flex';
+    }
+
+    function closeEdit() {
+      document.getElementById('editModal').style.display = 'none';
+    }
+
+    document.getElementById('editModal').addEventListener('click', function(e) {
+      if (e.target === this) closeEdit();
+    });
+  </script>
+</body>
+</html>
