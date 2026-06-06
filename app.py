@@ -1121,53 +1121,71 @@ def get_improvement_points(candidate):
 
 
 def _score_circle(label, value, max_val, color, bg_color):
+    # NOTE: Email clients (Gmail, Outlook, etc.) strip inline <svg>, which left only the
+    # bare text nodes showing as stacked plain text in delivered mail. This is built from
+    # email-safe HTML (rounded-border "ring" + table-based progress bar) so it renders the
+    # same in the in-app preview and in the inbox. Legacy Outlook degrades to a square badge.
     pct = round(float(value) / float(max_val) * 100) if max_val else 0
     v = int(value) if float(value) == int(float(value)) else value
     m = int(max_val) if float(max_val) == int(float(max_val)) else max_val
+    pct_clamped = max(0, min(100, pct))
 
-    r  = 60
-    sw = 22
-    circ = round(2 * 3.14159265 * r, 2)
-    dash = round(pct / 100 * circ, 2)
-    cx = cy = r + sw + 6
-    size = cx * 2
+    # Progress bar: a filled cell sized by percentage next to an empty remainder cell.
+    if pct_clamped <= 0:
+        bar = (
+            f'<tr><td height="8" style="background:#e5e9f0;border-radius:5px;font-size:0;line-height:0;">&nbsp;</td></tr>'
+        )
+    elif pct_clamped >= 100:
+        bar = (
+            f'<tr><td height="8" style="background:{color};border-radius:5px;font-size:0;line-height:0;">&nbsp;</td></tr>'
+        )
+    else:
+        bar = (
+            f'<tr>'
+            f'<td height="8" width="{pct_clamped}%" style="background:{color};border-radius:5px 0 0 5px;font-size:0;line-height:0;">&nbsp;</td>'
+            f'<td height="8" style="background:#e5e9f0;border-radius:0 5px 5px 0;font-size:0;line-height:0;">&nbsp;</td>'
+            f'</tr>'
+        )
 
     return (
-        f'<table cellpadding="0" cellspacing="0" style="margin:0 auto;">'
+        f'<table cellpadding="0" cellspacing="0" align="center" style="margin:0 auto;">'
         f'<tr><td align="center" style="padding:10px 8px;">'
-        f'<svg width="{size}" height="{size + 34}" viewBox="0 0 {size} {size + 34}" xmlns="http://www.w3.org/2000/svg">'
-        f'<circle cx="{cx}" cy="{cy}" r="{r - sw // 2 - 2}" fill="#ffffff" stroke="none"/>'
-        f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="#e5e9f0" stroke-width="{sw}" stroke-linecap="butt"/>'
-        f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{color}" stroke-width="{sw}" '
-        f'stroke-dasharray="{dash} {circ}" stroke-linecap="round" transform="rotate(-90 {cx} {cy})"/>'
-        f'<text x="{cx}" y="{cy - 6}" text-anchor="middle" font-family="Arial,sans-serif" '
-        f'font-size="27" font-weight="bold" fill="#1a3c5e">{pct}%</text>'
-        f'<text x="{cx}" y="{cy + 16}" text-anchor="middle" font-family="Arial,sans-serif" '
-        f'font-size="13" fill="#7a9bbf">{v} / {m}</text>'
-        f'<text x="{cx}" y="{size + 22}" text-anchor="middle" font-family="Arial,sans-serif" '
-        f'font-size="14" font-weight="bold" fill="#374151">{label}</text>'
-        f'</svg>'
+        # Circular ring badge (border-radius is honoured by Gmail/Apple Mail).
+        f'<div style="width:122px;height:122px;border-radius:50%;border:10px solid {color};'
+        f'background:#ffffff;margin:0 auto;">'
+        f'<table width="122" height="122" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">'
+        f'<tr><td align="center" valign="middle" style="text-align:center;">'
+        f'<div style="font-family:Arial,sans-serif;font-size:28px;font-weight:bold;color:#1a3c5e;line-height:1.1;">{pct}%</div>'
+        f'<div style="font-family:Arial,sans-serif;font-size:13px;color:#7a9bbf;line-height:1.2;">{v} / {m}</div>'
+        f'</td></tr></table>'
+        f'</div>'
+        # Label
+        f'<div style="margin-top:10px;font-family:Arial,sans-serif;font-size:14px;font-weight:bold;color:#374151;">{label}</div>'
+        # Proportion bar
+        f'<table width="130" cellpadding="0" cellspacing="0" border="0" style="margin:8px auto 0;border-collapse:collapse;width:130px;">'
+        f'{bar}'
+        f'</table>'
         f'</td></tr>'
         f'</table>'
     )
 
 
 def _score_circle_na(label):
-    """Grey 'Not Attempted' donut for sections with no questions."""
-    r  = 60
-    sw = 22
-    cx = cy = r + sw + 6
-    size = cx * 2
+    """Grey 'Not Attempted' badge for sections with no questions (email-safe HTML, no SVG)."""
     return (
-        f'<table cellpadding="0" cellspacing="0" style="margin:0 auto;">'
+        f'<table cellpadding="0" cellspacing="0" align="center" style="margin:0 auto;">'
         f'<tr><td align="center" style="padding:10px 8px;">'
-        f'<svg width="{size}" height="{size + 34}" viewBox="0 0 {size} {size + 34}" xmlns="http://www.w3.org/2000/svg">'
-        f'<circle cx="{cx}" cy="{cy}" r="{r - sw // 2 - 2}" fill="#ffffff" stroke="none"/>'
-        f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="#e5e9f0" stroke-width="{sw}" stroke-linecap="butt"/>'
-        f'<text x="{cx}" y="{cy - 4}" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" fill="#9ca3af">Not</text>'
-        f'<text x="{cx}" y="{cy + 14}" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" fill="#9ca3af">Attempted</text>'
-        f'<text x="{cx}" y="{size + 22}" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="bold" fill="#374151">{label}</text>'
-        f'</svg>'
+        f'<div style="width:122px;height:122px;border-radius:50%;border:10px solid #e5e9f0;'
+        f'background:#ffffff;margin:0 auto;">'
+        f'<table width="122" height="122" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">'
+        f'<tr><td align="center" valign="middle" style="text-align:center;">'
+        f'<div style="font-family:Arial,sans-serif;font-size:13px;color:#9ca3af;line-height:1.3;">Not<br>Attempted</div>'
+        f'</td></tr></table>'
+        f'</div>'
+        f'<div style="margin-top:10px;font-family:Arial,sans-serif;font-size:14px;font-weight:bold;color:#374151;">{label}</div>'
+        f'<table width="130" cellpadding="0" cellspacing="0" border="0" style="margin:8px auto 0;border-collapse:collapse;width:130px;">'
+        f'<tr><td height="8" style="background:#e5e9f0;border-radius:5px;font-size:0;line-height:0;">&nbsp;</td></tr>'
+        f'</table>'
         f'</td></tr>'
         f'</table>'
     )
@@ -1301,7 +1319,7 @@ def build_email_html(candidate, reference_links=None):
 
   <!-- Greeting -->
   <div style="background:#eef3f8;padding:18px 28px;border:1px solid #dde3ec;border-top:0;">
-    <p style="margin:0 0 6px;font-size:16px;">Dear Candidate <strong>{cid}</strong>,</p>
+    <p style="margin:0 0 6px;font-size:16px;">Dear Candidate,</p>
     <p style="margin:0;color:#4b5563;font-size:14px;">Your exam evaluation has been completed. Please find your performance summary and personalised feedback below.</p>
   </div>
 
